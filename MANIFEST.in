@@ -1,0 +1,29 @@
+# 包含在分发包中的文件
+include README.md
+include LICENSE
+include requirements.txt
+include requirements-dev.txt
+include run.sh
+include *.py
+
+# 排除不需要的文件
+exclude test_rsa.py
+exclude examples.py
+exclude key.pub
+exclude flag.b64
+
+# 排除目录
+recursive-exclude venv *
+recursive-exclude __pycache__ *
+recursive-exclude *.egg-info *
+recursive-exclude .git *
+
+# 包含文档
+recursive-include docs *
+
+# 全局排除
+global-exclude *.pyc
+global-exclude *.pyo
+global-exclude *~
+global-exclude *.orig
+global-exclude *.rej

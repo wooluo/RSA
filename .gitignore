@@ -1,0 +1,314 @@
+# ==========================================
+# RSA CTF工具集 Git忽略文件
+# ==========================================
+
+# Python虚拟环境
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+.env/
+
+# Python字节码文件
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 分发/打包文件
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# 单元测试/覆盖率报告
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# PEP 582
+__pypackages__/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# spyder项目设置
+.spyderproject
+.spyproject
+
+# Rope项目设置
+.ropeproject
+
+# mkdocs文档
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre类型检查器
+.pyre/
+
+# ==========================================
+# 操作系统特定文件
+# ==========================================
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.AppleDouble
+.LSOverride
+
+# macOS图标
+Icon
+
+# macOS目录文件
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ==========================================
+# 编辑器和IDE文件
+# ==========================================
+
+# Visual Studio Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Sublime Text
+*.tmlanguage.cache
+*.tmPreferences.cache
+*.stTheme.cache
+*.sublime-workspace
+*.sublime-project
+
+# Vim
+[._]*.s[a-v][a-z]
+[._]*.sw[a-p]
+[._]s[a-rt-v][a-z]
+[._]ss[a-gi-z]
+[._]sw[a-p]
+Session.vim
+Sessionx.vim
+.netrwhist
+*~
+tags
+[._]*.un~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# ==========================================
+# RSA CTF工具集特定文件
+# ==========================================
+
+# 测试生成的密钥和密文文件（保留示例文件）
+test_key_*.pub
+test_flag_*.b64
+temp_*.pub
+temp_*.b64
+
+# 临时计算结果文件
+factors.txt
+*.tmp
+*.temp
+
+# 日志文件
+*.log
+logs/
+
+# 配置文件（如果包含敏感信息）
+config.ini
+config.json
+secrets.env
+
+# 个人笔记文件
+notes.txt
+notes.md
+TODO.txt
+
+# 备份文件
+*.bak
+*.backup
+*.orig
+
+# ==========================================
+# 密码学相关文件（安全考虑）
+# ==========================================
+
+# 私钥文件（安全起见）
+*.pem
+*.key
+private_key*
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# 证书文件
+*.crt
+*.cert
+*.cer
+*.p12
+*.pfx
+
+# 敏感数据文件
+*.secret
+*.secrets
+*.passwd
+*.password
+
+# ==========================================
+# 其他常见忽略文件
+# ==========================================
+
+# 压缩文件
+*.7z
+*.dmg
+*.gz
+*.iso
+*.jar
+*.rar
+*.tar
+*.zip
+
+# 二进制文件
+*.exe
+*.o
+*.so
+*.dylib
+*.dll
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3
+
+# 媒体文件（如果不需要版本控制）
+# *.jpg
+# *.jpeg
+# *.png
+# *.gif
+# *.mp3
+# *.mp4
+
+# 文档输出文件
+*.pdf
+*.doc
+*.docx
+
+# ==========================================
+# 保留重要文件的注释
+# ==========================================
+
+# 以下文件应该被包含在版本控制中：
+# README.md
+# requirements.txt
+# requirements-dev.txt
+# setup.py
+# MANIFEST.in
+# key.pub (示例公钥)
+# flag.b64 (示例密文)
+# run.sh
+# *.py (所有Python源代码)

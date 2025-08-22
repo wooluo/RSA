@@ -1,0 +1,30 @@
+# 开发环境依赖包
+# 包含所有基础依赖和开发/测试工具
+
+# 基础依赖
+-r requirements.txt
+
+# 开发和测试工具
+pytest>=6.2.0
+pytest-cov>=2.12.0
+pytest-mock>=3.6.0
+
+# 代码格式化和检查
+black>=21.0.0
+flake8>=3.9.0
+isort>=5.9.0
+
+# 类型检查
+mypy>=0.910
+
+# 文档生成
+sphinx>=4.0.0
+sphinx-rtd-theme>=0.5.0
+
+# 调试工具
+ipdb>=0.13.0
+pdbpp>=0.10.0
+
+# 性能分析
+line_profiler>=3.3.0
+memory_profiler>=0.58.0
