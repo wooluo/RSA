@@ -9,7 +9,8 @@ RSA CTF工具集
 import os
 import sys
 import base64
-import gmpy2
+# 导入数学工具模块
+from math_utils import gcd, isqrt, powmod, iroot, invert
 import rsa
 import hashlib
 from Crypto.PublicKey import RSA
@@ -78,20 +79,15 @@ class RSACTFTool:
         """使用在线数据库分解n"""
         print(f"[*] 尝试在线分解 n={n}")
         
-        # 尝试factordb.com
+        # 使用FactorTool进行分解
         try:
-            url = f"http://factordb.com/api?query={n}"
-            response = requests.get(url, timeout=10)
-            data = response.json()
-            
-            if data['status'] == 'FF':  # Fully Factored
-                factors = [int(f[0]) for f in data['factors']]
-                if len(factors) == 2:
-                    p, q = factors[0], factors[1]
-                    print(f"[+] FactorDB分解成功: p={p}, q={q}")
-                    return p, q
+            from factor_tool import FactorTool
+            p, q = FactorTool.factor_n(n)
+            if p and q:
+                print(f"[+] 因数分解成功: p={p}, q={q}")
+                return p, q
         except Exception as e:
-            print(f"[-] FactorDB查询失败: {e}")
+            print(f"[-] 因数分解失败: {e}")
             
         return None
         
@@ -103,16 +99,16 @@ class RSACTFTool:
         print("[*] 尝试小指数攻击 (e=3)")
         
         # 直接开三次方
-        m = gmpy2.iroot(ciphertext, 3)[0]
-        if pow(m, 3) == ciphertext:
+        m, is_exact = iroot(ciphertext, 3)
+        if is_exact:
             print("[+] 小指数攻击成功")
             return long_to_bytes(m)
             
         # 尝试添加n的倍数
         for i in range(1, 1000):
             guess = ciphertext + i * self.n
-            m = gmpy2.iroot(guess, 3)[0]
-            if pow(m, 3) == guess:
+            m, is_exact = iroot(guess, 3)
+            if is_exact:
                 print(f"[+] 小指数攻击成功 (k={i})")
                 return long_to_bytes(m)
                 
@@ -153,7 +149,7 @@ class RSACTFTool:
                 # 检查是否找到正确的phi(n)
                 discriminant = (self.n - phi_n + 1) ** 2 - 4 * self.n
                 if discriminant >= 0:
-                    sqrt_discriminant = gmpy2.isqrt(discriminant)
+                    sqrt_discriminant = isqrt(discriminant)
                     if sqrt_discriminant * sqrt_discriminant == discriminant:
                         p = ((self.n - phi_n + 1) + sqrt_discriminant) // 2
                         q = ((self.n - phi_n + 1) - sqrt_discriminant) // 2
@@ -170,18 +166,19 @@ class RSACTFTool:
         print("[*] 尝试共模攻击")
         
         # 检查gcd(e1, e2) = 1
-        if gmpy2.gcd(e1, e2) != 1:
+        from math_utils import gcd, gcdext, invert
+        if gcd(e1, e2) != 1:
             print("[-] e1和e2不互质，无法进行共模攻击")
             return None
             
         # 扩展欧几里德算法求解
-        _, s, t = gmpy2.gcdext(e1, e2)
+        _, s, t = gcdext(e1, e2)
         
         if s < 0:
-            c1 = gmpy2.invert(c1, self.n)
+            c1 = invert(c1, self.n)
             s = -s
         if t < 0:
-            c2 = gmpy2.invert(c2, self.n)
+            c2 = invert(c2, self.n)
             t = -t
             
         m = (pow(c1, s, self.n) * pow(c2, t, self.n)) % self.n
@@ -205,7 +202,7 @@ class RSACTFTool:
         # 计算phi(n)和d
         self.phi = (self.p - 1) * (self.q - 1)
         try:
-            self.d = int(gmpy2.invert(self.e, self.phi))
+            self.d = invert(self.e, self.phi)
             print(f"[+] 成功计算私钥: d={self.d}")
             return True
         except Exception as e:

@@ -12,6 +12,7 @@ import base64
 import requests
 import json
 import os
+from math_utils import invert
 
 def factorize_online(n):
     """在线分解n"""
@@ -76,7 +77,7 @@ def quick_decrypt(pub_key_file, cipher_file, p=None, q=None):
     # 4. 计算私钥
     fn = (p - 1) * (q - 1)
     try:
-        d = int(gmpy2.invert(e, fn))
+        d = int(invert(e, fn))
         print(f"[+] 成功计算私钥 d")
     except Exception as ex:
         print(f"[-] 计算私钥失败: {ex}")

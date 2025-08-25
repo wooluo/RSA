@@ -61,6 +61,52 @@ python3 quick_rsa.py key.pub flag.b64
 ./run.sh quick_rsa.py key.pub flag.b64
 ```
 
+### 4. 🖥️ GUI图形界面（推荐）
+
+为了更加便捷的使用，我们提供了美观的GUI界面：
+
+```bash
+# 安装GUI依赖
+pip install PyQt6
+
+# 启动GUI界面
+python3 run_gui.py
+
+# 或者直接运行
+python3 rsa_gui.py
+```
+
+**GUI界面特点：**
+- 🎨 美观的图形界面，操作简单直观
+- 📋 多标签页设计：快速解密、RSA攻击、因数分解、RSA工具集、使用示例
+- 🚀 一键式操作，适合初学者和高级用户
+- 📊 实时进度显示和结果反馈
+- 📋 文件拖拽支持，操作更便捷
+- 📚 内置详细的使用教程和示例
+
+> 💡 **推荐使用GUI界面**，特别适合新手学习和复杂攻击场景。详细使用说明请参考 [GUI_USAGE.md](GUI_USAGE.md)
+
+### 5. 🍎 Mac应用程序
+
+对于macOS用户，我们提供了独立的.app应用程序包：
+
+```bash
+# 构建 Mac 应用程序
+python3 build_app.py
+
+# 或者使用 Bash 脚本
+./build_app.sh
+```
+
+**Mac应用程庋特点：**
+- 🍎 原生macOS应用体验，与系统完美集成
+- 📦 独立应用包，无需安装Python环境
+- 🎨 精美的应用图标和界面
+- 📞 支持文件关联，可直接双击打开RSA文件
+- 🗺 支持拖拽放置到Applications文件夹
+
+> 📚 详细构建指南请参考 [BUILD_MAC_APP.md](BUILD_MAC_APP.md)
+
 ## 🛠️ 工具说明
 
 ### 🔧 主要工具
@@ -68,12 +114,15 @@ python3 quick_rsa.py key.pub flag.b64
 | 工具 | 描述 | 适用场景 |
 |------|------|----------|
 | **[`quick_rsa.py`](quick_rsa.py)** | 快速解密脚本，基于经典方法优化 | 大多CTF题目的首选工具 |
+| **[`rsa_gui.py`](rsa_gui.py)** | 🎆 **GUI图形界面（推荐）** | 初学者友好，集成所有功能 |
 | **[`rsa_ctf_tool.py`](rsa_ctf_tool.py)** | 完整功能的RSA工具集 | 需要高级功能和多种攻击方法 |
 | **[`factor_tool.py`](factor_tool.py)** | 专门的因数分解工具 | 单独进行因数分解任务 |
 | **[`rsa_attacks.py`](rsa_attacks.py)** | RSA攻击方法集合 | 特定攻击方法的研究和实现 |
 | **[`test_rsa.py`](test_rsa.py)** | 测试脚本 | 生成测试用例、验证工具功能 |
 | **[`examples.py`](examples.py)** | 使用示例 | 学习如何使用各种工具 |
 | **[`run.sh`](run.sh)** | 一键启动脚本 | 快速环境配置和工具运行 |
+| **[`run_gui.py`](run_gui.py)** | GUI启动脚本 | 一键启动图形界面 |
+| **[`build_app.py`](build_app.py)** | 🍎 **Mac应用构建脚本** | 构建Mac .app应用程序包 |
 
 ## 📚 使用方法
 

@@ -5,14 +5,18 @@ RSA因数分解工具
 支持多种分解方法，适用于CTF比赛
 """
 
-import gmpy2
 import requests
 import json
 import time
-from math import gcd
 import random
+from math_utils import gcd, isqrt
 
 class FactorTool:
+    
+    @staticmethod
+    def factorize_online(n):
+        """在线分解方法（包装factordb_query）"""
+        return FactorTool.factordb_query(n)
     
     @staticmethod
     def factordb_query(n):
@@ -107,7 +111,7 @@ class FactorTool:
         """费马分解法"""
         print(f"[*] 费马分解法...")
         
-        a = gmpy2.isqrt(n)
+        a = isqrt(n)
         if a * a == n:
             return a, a
             
@@ -115,7 +119,7 @@ class FactorTool:
         while iterations < max_iterations:
             a += 1
             b_squared = a * a - n
-            b = gmpy2.isqrt(b_squared)
+            b = isqrt(b_squared)
             
             if b * b == b_squared:
                 p = a - b
