@@ -56,16 +56,16 @@ def main():
     
     # 导入GUI模块
     try:
-        from rsa_gui import main as gui_main
+        from src.gui.rsa_gui import main as gui_main
         print("🚀 启动GUI界面...")
         gui_main()
     except Exception as e:
         print(f"❌ 启动GUI失败: {e}")
         print("\n请确保所有文件都在正确位置：")
-        print("- rsa_gui.py")
-        print("- rsa_ctf_tool.py") 
-        print("- rsa_attacks.py")
-        print("- factor_tool.py")
+        print("- src/gui/rsa_gui.py")
+        print("- src/core/rsa_ctf_tool.py") 
+        print("- src/core/rsa_attacks.py")
+        print("- src/core/factor_tool.py")
         sys.exit(1)
 
 if __name__ == "__main__":

@@ -22,12 +22,24 @@ from PyQt6.QtGui import QFont, QIcon, QPixmap, QAction, QTextCursor, QPainter, Q
 
 # 导入我们的RSA工具模块
 try:
-    from rsa_ctf_tool import RSACTFTool
-    from rsa_attacks import RSAAttacks
-    from factor_tool import FactorTool
+    # 添加父目录到路径，以便导入模块
+    import sys
+    from pathlib import Path
+    parent_dir = Path(__file__).parent.parent.parent
+    sys.path.insert(0, str(parent_dir))
+    
+    from src.core.rsa_ctf_tool import RSACTFTool
+    from src.core.rsa_attacks import RSAAttacks
+    from src.core.factor_tool import FactorTool
+    from src.core.rsatool import RSA as RSATool
 except ImportError as e:
     print(f"导入模块失败: {e}")
     print("请确保在正确的目录中运行，或者安装必要的依赖")
+    # 如果导入失败，设置为None以防止程序崩溃
+    RSACTFTool = None
+    RSAAttacks = None
+    FactorTool = None
+    RSATool = None
 
 
 def create_rounded_pixmap(pixmap, radius=10):
@@ -68,13 +80,14 @@ def load_logo(logo_type="default"):
     }
     
     logo_file = logo_files.get(logo_type, "Logo.png")
-    logo_path = Path(__file__).parent / logo_file
+    # 修正路径，logo文件在项目根目录
+    logo_path = Path(__file__).parent.parent.parent / logo_file
     
     if logo_path.exists():
         return QPixmap(str(logo_path))
     
     # 如果优化后的logo不存在，尝试使用原始logo
-    original_logo = Path(__file__).parent / "Logo.png"
+    original_logo = Path(__file__).parent.parent.parent / "Logo.png"
     if original_logo.exists():
         return QPixmap(str(original_logo))
     
@@ -1026,35 +1039,41 @@ class RSAToolWidget(QWidget):
         
         # 参数输入
         params_group = QGroupBox("参数设置")
-        params_layout = QFormLayout(params_group)
+        params_layout = QGridLayout(params_group)
         
+        # 密钥长度
+        params_layout.addWidget(QLabel("密钥长度:"), 0, 0)
         self.key_size_spin = QSpinBox()
         self.key_size_spin.setRange(512, 4096)
         self.key_size_spin.setValue(2048)
-        params_layout.addRow("密钥长度:", self.key_size_spin)
+        params_layout.addWidget(self.key_size_spin, 0, 1)
         
+        # 消息/密文输入
+        params_layout.addWidget(QLabel("消息/密文:"), 1, 0)
         self.message_edit = QTextEdit()
         self.message_edit.setMaximumHeight(120)  # 增加高度从80到120
         self.message_edit.setMinimumHeight(80)   # 设置最小高度
         self.message_edit.setPlaceholderText("输入要加密/解密的消息...")
         self.message_edit.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)  # 自动换行
-        params_layout.addRow("消息/密文:", self.message_edit)
+        params_layout.addWidget(self.message_edit, 1, 1)
         
         # 公钥输入
+        params_layout.addWidget(QLabel("公钥:"), 2, 0)
         self.public_key_edit = QTextEdit()
         self.public_key_edit.setMaximumHeight(100)  # 增加高度从60到100
         self.public_key_edit.setMinimumHeight(60)   # 设置最小高度
         self.public_key_edit.setPlaceholderText("输入RSA公钥 (PEM格式) 或 n,e 参数...")
         self.public_key_edit.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)  # 自动换行
-        params_layout.addRow("公钥:", self.public_key_edit)
+        params_layout.addWidget(self.public_key_edit, 2, 1)
         
         # 私钥输入
+        params_layout.addWidget(QLabel("私钥:"), 3, 0)
         self.private_key_edit = QTextEdit()
         self.private_key_edit.setMaximumHeight(100)  # 增加高度从60到100
         self.private_key_edit.setMinimumHeight(60)   # 设置最小高度
         self.private_key_edit.setPlaceholderText("输入RSA私钥 (PEM格式) 或 d 参数...")
         self.private_key_edit.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)  # 自动换行
-        params_layout.addRow("私钥:", self.private_key_edit)
+        params_layout.addWidget(self.private_key_edit, 3, 1)
         
         layout.addWidget(params_group)
         
@@ -1513,6 +1532,880 @@ class RSAToolWidget(QWidget):
         self.execute_btn.setEnabled(True)
 
 
+class RSAKeyToolWidget(QWidget):
+    """RSA密钥工具界面 - 集成rsatool.py功能"""
+    
+    def __init__(self):
+        super().__init__()
+        self.init_ui()
+        
+    def init_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+        
+        # 标题
+        title = QLabel("🔑 RSA密钥工具")
+        title.setFont(QFont("Arial", 16, QFont.Weight.Bold))
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title)
+        
+        # 功能选择
+        function_group = QGroupBox("选择功能")
+        function_layout = QVBoxLayout(function_group)
+        
+        self.function_combo = QComboBox()
+        functions = [
+            ("generate_from_pq", "🔐 从p,q生成RSA密钥"),
+            ("recover_from_nd", "🔓 从n,d恢复RSA密钥"),
+            ("recover_from_ndp", "🔧 从n,dp恢复RSA密钥"),
+            ("export_keys", "📄 导出密钥格式"),
+            ("analyze_params", "🔍 分析RSA参数")
+        ]
+        
+        for func_id, func_name in functions:
+            self.function_combo.addItem(func_name, func_id)
+            
+        function_layout.addWidget(self.function_combo)
+        layout.addWidget(function_group)
+        
+        # 参数输入区域
+        params_group = QGroupBox("RSA参数")
+        params_layout = QGridLayout(params_group)
+        
+        # 基本参数输入
+        params_layout.addWidget(QLabel("模数 n:"), 0, 0)
+        self.n_edit = QLineEdit()
+        self.n_edit.setPlaceholderText("输入RSA模数n...")
+        params_layout.addWidget(self.n_edit, 0, 1)
+        
+        params_layout.addWidget(QLabel("公钥指数 e:"), 1, 0)
+        self.e_edit = QLineEdit()
+        self.e_edit.setPlaceholderText("输入公钥指数e (默认65537)...")
+        self.e_edit.setText("65537")
+        params_layout.addWidget(self.e_edit, 1, 1)
+        
+        params_layout.addWidget(QLabel("私钥指数 d:"), 2, 0)
+        self.d_edit = QLineEdit()
+        self.d_edit.setPlaceholderText("输入私钥指数d...")
+        params_layout.addWidget(self.d_edit, 2, 1)
+        
+        params_layout.addWidget(QLabel("质因数 p:"), 3, 0)
+        self.p_edit = QLineEdit()
+        self.p_edit.setPlaceholderText("输入质因数p...")
+        params_layout.addWidget(self.p_edit, 3, 1)
+        
+        params_layout.addWidget(QLabel("质因数 q:"), 4, 0)
+        self.q_edit = QLineEdit()
+        self.q_edit.setPlaceholderText("输入质因数q...")
+        params_layout.addWidget(self.q_edit, 4, 1)
+        
+        params_layout.addWidget(QLabel("dp (d mod p-1):"), 5, 0)
+        self.dp_edit = QLineEdit()
+        self.dp_edit.setPlaceholderText("输入dp (d mod p-1)...")
+        params_layout.addWidget(self.dp_edit, 5, 1)
+        
+        layout.addWidget(params_group)
+        
+        # 输出格式选择
+        format_group = QGroupBox("输出格式")
+        format_layout = QVBoxLayout(format_group)
+        
+        # 第一行：导出格式选择
+        format_row1 = QHBoxLayout()
+        format_row1.addWidget(QLabel("导出格式:"))
+        
+        self.format_combo = QComboBox()
+        self.format_combo.addItems(["PEM", "DER", "OpenSSH", "PKCS#8"])
+        format_row1.addWidget(self.format_combo)
+        
+        self.verbose_check = QCheckBox("显示详细参数(包含CRT参数)")
+        format_row1.addWidget(self.verbose_check)
+        
+        format_row1.addStretch()
+        format_layout.addLayout(format_row1)
+        
+        # 第二行：密钥类型选择
+        format_row2 = QHBoxLayout()
+        format_row2.addWidget(QLabel("导出类型:"))
+        
+        self.key_type_combo = QComboBox()
+        self.key_type_combo.addItems(["私钥", "公钥", "密钥对"])
+        format_row2.addWidget(self.key_type_combo)
+        
+        self.export_separate_check = QCheckBox("分别导出公钥和私钥文件")
+        format_row2.addWidget(self.export_separate_check)
+        
+        format_row2.addStretch()
+        format_layout.addLayout(format_row2)
+        
+        layout.addWidget(format_group)
+        
+        # 控制按钮
+        btn_layout = QHBoxLayout()
+        
+        self.execute_btn = QPushButton("🚀 执行")
+        self.execute_btn.clicked.connect(self.execute_function)
+        btn_layout.addWidget(self.execute_btn)
+        
+        clear_btn = QPushButton("🗑️ 清空")
+        clear_btn.clicked.connect(self.clear_all)
+        btn_layout.addWidget(clear_btn)
+        
+        save_btn = QPushButton("💾 保存密钥")
+        save_btn.clicked.connect(self.save_key)
+        btn_layout.addWidget(save_btn)
+        
+        # 进度条
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setVisible(False)
+        btn_layout.addWidget(self.progress_bar)
+        
+        layout.addLayout(btn_layout)
+        
+        # 结果显示
+        result_group = QGroupBox("执行结果")
+        result_layout = QVBoxLayout(result_group)
+        
+        self.result_text = QTextEdit()
+        self.result_text.setFont(QFont("Courier", 9))
+        self.result_text.setMinimumHeight(300)
+        self.result_text.setMaximumHeight(500)
+        self.result_text.setPlaceholderText("RSA密钥工具执行结果将在这里显示...")
+        self.result_text.setLineWrapMode(QTextEdit.LineWrapMode.NoWrap)
+        result_layout.addWidget(self.result_text)
+        
+        layout.addWidget(result_group)
+    
+    def clear_all(self):
+        """清空所有输入和输出"""
+        self.n_edit.clear()
+        self.e_edit.setText("65537")
+        self.d_edit.clear()
+        self.p_edit.clear()
+        self.q_edit.clear()
+        self.dp_edit.clear()
+        self.result_text.clear()
+    
+    def save_key(self):
+        """保存密钥到文件"""
+        result_content = self.result_text.toPlainText()
+        if not result_content:
+            QMessageBox.warning(self, "警告", "没有可保存的内容！")
+            return
+            
+        # 获取选择的格式和类型
+        format_type = self.format_combo.currentText()
+        key_type = self.key_type_combo.currentText()
+        export_separate = self.export_separate_check.isChecked()
+        
+        try:
+            if export_separate and key_type == "密钥对":
+                # 分别导出公钥和私钥
+                self.save_separate_keys(result_content, format_type)
+            else:
+                # 单个文件导出
+                self.save_single_key(result_content, format_type, key_type)
+                
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"保存失败: {str(e)}")
+    
+    def save_single_key(self, result_content, format_type, key_type):
+        """保存单个密钥文件"""
+        # 提取密钥内容
+        if key_type == "私钥":
+            key_content = self.extract_private_key(result_content, format_type)
+            default_filename = f"rsa_private_key.{format_type.lower()}"
+            file_filter = f"{format_type}私钥文件 (*.{format_type.lower()});;PEM文件 (*.pem);;KEY文件 (*.key);;所有文件 (*)"
+        elif key_type == "公钥":
+            key_content = self.extract_public_key(result_content, format_type)
+            default_filename = f"rsa_public_key.{format_type.lower()}"
+            file_filter = f"{format_type}公钥文件 (*.{format_type.lower()});;PUB文件 (*.pub);;PEM文件 (*.pem);;所有文件 (*)"
+        else:  # 密钥对
+            key_content = self.extract_private_key(result_content, format_type)
+            default_filename = f"rsa_keypair.{format_type.lower()}"
+            file_filter = f"{format_type}密钥文件 (*.{format_type.lower()});;PEM文件 (*.pem);;KEY文件 (*.key);;所有文件 (*)"
+            
+        if not key_content:
+            QMessageBox.warning(self, "警告", f"未找到有效的{key_type}内容！")
+            return
+            
+        # 选择保存位置
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, f"保存{key_type}", default_filename, file_filter
+        )
+        
+        if file_path:
+            if format_type in ["PEM", "OpenSSH", "PKCS#8"]:
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    f.write(key_content)
+            else:  # DER格式，保存为二进制
+                import base64
+                binary_data = base64.b64decode(key_content)
+                with open(file_path, 'wb') as f:
+                    f.write(binary_data)
+                    
+            QMessageBox.information(self, "成功", f"{key_type}已保存到: {file_path}")
+    
+    def save_separate_keys(self, result_content, format_type):
+        """分别保存公钥和私钥文件"""
+        # 提取私钥
+        private_key_content = self.extract_private_key(result_content, format_type)
+        if private_key_content:
+            # 保存私钥
+            private_file_path, _ = QFileDialog.getSaveFileName(
+                self, "保存RSA私钥", 
+                f"rsa_private_key.{format_type.lower()}",
+                f"{format_type}私钥文件 (*.{format_type.lower()});;PEM文件 (*.pem);;KEY文件 (*.key);;所有文件 (*)"
+            )
+            
+            if private_file_path:
+                if format_type in ["PEM", "OpenSSH", "PKCS#8"]:
+                    with open(private_file_path, 'w', encoding='utf-8') as f:
+                        f.write(private_key_content)
+                else:
+                    import base64
+                    binary_data = base64.b64decode(private_key_content)
+                    with open(private_file_path, 'wb') as f:
+                        f.write(binary_data)
+        
+        # 提取公钥
+        public_key_content = self.extract_public_key(result_content, format_type)
+        if public_key_content:
+            # 保存公钥
+            public_file_path, _ = QFileDialog.getSaveFileName(
+                self, "保存RSA公钥", 
+                f"rsa_public_key.{format_type.lower()}",
+                f"{format_type}公钥文件 (*.{format_type.lower()});;PUB文件 (*.pub);;PEM文件 (*.pem);;所有文件 (*)"
+            )
+            
+            if public_file_path:
+                if format_type in ["PEM", "OpenSSH", "PKCS#8"]:
+                    with open(public_file_path, 'w', encoding='utf-8') as f:
+                        f.write(public_key_content)
+                else:
+                    import base64
+                    binary_data = base64.b64decode(public_key_content)
+                    with open(public_file_path, 'wb') as f:
+                        f.write(binary_data)
+        
+        if private_file_path or public_file_path:
+            QMessageBox.information(self, "成功", "密钥对已分别保存完成")
+    
+    def extract_private_key(self, result_content, format_type):
+        """从结果中提取私钥"""
+        lines = result_content.split('\n')
+        
+        if format_type == "PEM":
+            # 提取PEM格式私钥
+            pem_lines = []
+            in_private_key = False
+            for line in lines:
+                if "-----BEGIN RSA PRIVATE KEY-----" in line or "-----BEGIN PRIVATE KEY-----" in line:
+                    in_private_key = True
+                if in_private_key:
+                    pem_lines.append(line)
+                if "-----END RSA PRIVATE KEY-----" in line or "-----END PRIVATE KEY-----" in line:
+                    break
+            return '\n'.join(pem_lines) if pem_lines else None
+            
+        elif format_type == "DER":
+            # 提取DER格式（Base64编码）
+            for line in lines:
+                if "DER格式私钥" in line:
+                    # 查找下一行的Base64内容
+                    idx = lines.index(line)
+                    if idx + 1 < len(lines):
+                        return lines[idx + 1].strip()
+            return None
+            
+        elif format_type == "OpenSSH":
+            # 生成OpenSSH格式私钥
+            return self.generate_openssh_private_key(result_content)
+            
+        elif format_type == "PKCS#8":
+            # 生成PKCS#8格式私钥
+            return self.generate_pkcs8_private_key(result_content)
+            
+        return None
+    
+    def extract_public_key(self, result_content, format_type):
+        """从结果中提取公钥"""
+        lines = result_content.split('\n')
+        
+        if format_type == "PEM":
+            # 从私钥生成公钥
+            return self.generate_public_key_from_private(result_content)
+            
+        elif format_type == "OpenSSH":
+            # 生成OpenSSH格式公钥
+            return self.generate_openssh_public_key(result_content)
+            
+        return None
+    
+    def generate_openssh_private_key(self, result_content):
+        """生成OpenSSH格式私钥"""
+        # 这里使用PEM格式作为OpenSSH的替代，因为OpenSSH格式更复杂
+        return self.extract_private_key(result_content, "PEM")
+    
+    def generate_pkcs8_private_key(self, result_content):
+        """生成PKCS#8格式私钥"""
+        # 这里使用PEM格式作为PKCS#8的替代
+        return self.extract_private_key(result_content, "PEM")
+    
+    def generate_public_key_from_private(self, result_content):
+        """从私钥生成公钥"""
+        try:
+            # 提取RSA参数
+            lines = result_content.split('\n')
+            n = None
+            e = None
+            
+            for line in lines:
+                if line.strip().startswith('n = '):
+                    n = int(line.split('=')[1].strip())
+                elif line.strip().startswith('e = '):
+                    e = int(line.split('=')[1].strip())
+                    
+            if n and e:
+                from Crypto.PublicKey import RSA
+                # 创建公钥对象
+                public_key = RSA.construct((n, e))
+                return public_key.export_key(format='PEM').decode()
+                
+        except Exception:
+            pass
+            
+        return None
+    
+    def generate_openssh_public_key(self, result_content):
+        """生成OpenSSH格式公钥"""
+        try:
+            # 提取RSA参数
+            lines = result_content.split('\n')
+            n = None
+            e = None
+            
+            for line in lines:
+                if line.strip().startswith('n = '):
+                    n = int(line.split('=')[1].strip())
+                elif line.strip().startswith('e = '):
+                    e = int(line.split('=')[1].strip())
+                    
+            if n and e:
+                from Crypto.PublicKey import RSA
+                import base64
+                import struct
+                
+                # 创建RSA公钥
+                public_key = RSA.construct((n, e))
+                
+                # 生成OpenSSH格式
+                # 这是一个简化的实现，实际应该使用更专业的库
+                e_bytes = e.to_bytes((e.bit_length() + 7) // 8, 'big')
+                n_bytes = n.to_bytes((n.bit_length() + 7) // 8, 'big')
+                
+                # 构建OpenSSH公钥格式
+                ssh_rsa = b'ssh-rsa'
+                key_data = (struct.pack('>I', len(ssh_rsa)) + ssh_rsa + 
+                           struct.pack('>I', len(e_bytes)) + e_bytes +
+                           struct.pack('>I', len(n_bytes)) + n_bytes)
+                
+                key_b64 = base64.b64encode(key_data).decode()
+                return f"ssh-rsa {key_b64} RSA-Key"
+                
+        except Exception:
+            pass
+            
+        return None
+    
+    def execute_function(self):
+        """执行选择的RSA密钥工具功能"""
+        function_id = self.function_combo.currentData()
+        if not function_id:
+            return
+            
+        self.result_text.clear()
+        self.progress_bar.setVisible(True)
+        self.progress_bar.setRange(0, 0)
+        self.execute_btn.setEnabled(False)
+        
+        # 创建工作线程
+        self.worker = WorkerThread(self.rsa_key_worker, function_id)
+        self.worker.finished.connect(self.on_execution_finished)
+        self.worker.error.connect(self.on_execution_error)
+        self.worker.start()
+    
+    def rsa_key_worker(self, function_id):
+        """RSA密钥工具工作函数"""
+        result = []
+        
+        try:
+            result.append(f"🔑 执行功能: {self.function_combo.currentText()}")
+            result.append(f"⏰ 开始时间: {__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            result.append("\n" + "="*50)
+            
+            if function_id == "generate_from_pq":
+                result.extend(self.generate_from_pq())
+            elif function_id == "recover_from_nd":
+                result.extend(self.recover_from_nd())
+            elif function_id == "recover_from_ndp":
+                result.extend(self.recover_from_ndp())
+            elif function_id == "export_keys":
+                result.extend(self.export_keys())
+            elif function_id == "analyze_params":
+                result.extend(self.analyze_params())
+            else:
+                result.append(f"❌ 未知功能: {function_id}")
+                
+            result.append("\n" + "="*50)
+            result.append(f"⏰ 完成时间: {__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            
+        except Exception as e:
+            result.append(f"❌ 执行过程中发生错误: {str(e)}")
+            import traceback
+            result.append(f"详细错误信息:\n{traceback.format_exc()}")
+            
+        return "\n".join(result)
+    
+    def generate_from_pq(self):
+        """从p,q生成RSA密钥"""
+        result = []
+        
+        try:
+            p_text = self.p_edit.text().strip()
+            q_text = self.q_edit.text().strip()
+            e_text = self.e_edit.text().strip() or "65537"
+            
+            if not p_text or not q_text:
+                return ["❌ 错误: 请输入质因数p和q"]
+            
+            if not RSATool:
+                return ["❌ 错误: RSATool模块未正确导入"]
+                
+            p = int(p_text, 0)  # 支持十六进制
+            q = int(q_text, 0)
+            e = int(e_text, 0)
+            
+            result.append(f"🔐 从质因数生成RSA密钥...")
+            result.append(f"   p = {p}")
+            result.append(f"   q = {q}")
+            result.append(f"   e = {e}")
+            
+            # 使用RSATool类生成密钥
+            rsa_key = RSATool(p=p, q=q, e=e)
+            
+            result.append("\n✅ 密钥生成成功!")
+            result.append("\n📋 RSA参数:")
+            
+            verbose = self.verbose_check.isChecked()
+            param_info = self.format_rsa_params(rsa_key, verbose)
+            result.extend(param_info)
+            
+            # 导出密钥
+            format_type = self.format_combo.currentText()
+            if format_type == "PEM":
+                pem_key = rsa_key.to_pem().decode()
+                result.append("\n📄 PEM格式私钥:")
+                result.append(pem_key)
+            else:  # DER
+                der_key = rsa_key.to_der()
+                result.append("\n📄 DER格式私钥 (Base64编码):")
+                import base64
+                result.append(base64.b64encode(der_key).decode())
+                
+        except ValueError as e:
+            result.append(f"❌ 数值错误: {str(e)}")
+        except Exception as e:
+            result.append(f"❌ 生成密钥失败: {str(e)}")
+            
+        return result
+    
+    def recover_from_nd(self):
+        """从n,d恢复RSA密钥"""
+        result = []
+        
+        try:
+            n_text = self.n_edit.text().strip()
+            d_text = self.d_edit.text().strip()
+            e_text = self.e_edit.text().strip() or "65537"
+            
+            if not n_text or not d_text:
+                return ["❌ 错误: 请输入模数n和私钥指数d"]
+            
+            if not RSATool:
+                return ["❌ 错误: RSATool模块未正确导入"]
+                
+            n = int(n_text, 0)
+            d = int(d_text, 0)
+            e = int(e_text, 0)
+            
+            result.append(f"🔓 从n,d恢复RSA密钥...")
+            result.append(f"   n = {n}")
+            result.append(f"   d = {d}")
+            result.append(f"   e = {e}")
+            
+            # 使用RSATool类恢复密钥
+            rsa_key = RSATool(n=n, d=d, e=e)
+            
+            result.append("\n✅ 密钥恢复成功!")
+            result.append("\n📋 恢复的RSA参数:")
+            
+            verbose = self.verbose_check.isChecked()
+            param_info = self.format_rsa_params(rsa_key, verbose)
+            result.extend(param_info)
+            
+            # 导出密钥
+            format_type = self.format_combo.currentText()
+            if format_type == "PEM":
+                pem_key = rsa_key.to_pem().decode()
+                result.append("\n📄 PEM格式私钥:")
+                result.append(pem_key)
+            else:  # DER
+                der_key = rsa_key.to_der()
+                result.append("\n📄 DER格式私钥 (Base64编码):")
+                import base64
+                result.append(base64.b64encode(der_key).decode())
+                
+        except ValueError as e:
+            result.append(f"❌ 数值错误: {str(e)}")
+        except Exception as e:
+            result.append(f"❌ 恢复密钥失败: {str(e)}")
+            
+        return result
+    
+    def recover_from_ndp(self):
+        """从n,dp恢复RSA密钥"""
+        result = []
+        
+        try:
+            n_text = self.n_edit.text().strip()
+            dp_text = self.dp_edit.text().strip()
+            e_text = self.e_edit.text().strip() or "65537"
+            
+            if not n_text or not dp_text:
+                return ["❌ 错误: 请输入模数n和dp参数"]
+            
+            if not RSATool:
+                return ["❌ 错误: RSATool模块未正确导入"]
+                
+            n = int(n_text, 0)
+            dp = int(dp_text, 0)
+            e = int(e_text, 0)
+            
+            result.append(f"🔧 从n,dp恢复RSA密钥...")
+            result.append(f"   n = {n}")
+            result.append(f"   dp = {dp}")
+            result.append(f"   e = {e}")
+            
+            # 使用RSATool类恢复密钥
+            rsa_key = RSATool(n=n, dp=dp, e=e)
+            
+            result.append("\n✅ 密钥恢复成功!")
+            result.append("\n📋 恢复的RSA参数:")
+            
+            verbose = self.verbose_check.isChecked()
+            param_info = self.format_rsa_params(rsa_key, verbose)
+            result.extend(param_info)
+            
+            # 导出密钥
+            format_type = self.format_combo.currentText()
+            if format_type == "PEM":
+                pem_key = rsa_key.to_pem().decode()
+                result.append("\n📄 PEM格式私钥:")
+                result.append(pem_key)
+            else:  # DER
+                der_key = rsa_key.to_der()
+                result.append("\n📄 DER格式私钥 (Base64编码):")
+                import base64
+                result.append(base64.b64encode(der_key).decode())
+                
+        except ValueError as e:
+            result.append(f"❌ 数值错误: {str(e)}")
+        except Exception as e:
+            result.append(f"❌ 恢复密钥失败: {str(e)}")
+            
+        return result
+    
+    def export_keys(self):
+        """导出密钥格式"""
+        result = []
+        
+        try:
+            if not RSATool:
+                return ["❌ 错误: RSATool模块未正确导入"]
+                
+            # 检查是否有足够的参数来生成密钥
+            p_text = self.p_edit.text().strip()
+            q_text = self.q_edit.text().strip()
+            n_text = self.n_edit.text().strip()
+            d_text = self.d_edit.text().strip()
+            dp_text = self.dp_edit.text().strip()
+            e_text = self.e_edit.text().strip() or "65537"
+            
+            rsa_key = None
+            
+            if p_text and q_text:
+                p = int(p_text, 0)
+                q = int(q_text, 0)
+                e = int(e_text, 0)
+                rsa_key = RSATool(p=p, q=q, e=e)
+                result.append(f"📄 使用p,q生成密钥进行导出...")
+            elif n_text and d_text:
+                n = int(n_text, 0)
+                d = int(d_text, 0)
+                e = int(e_text, 0)
+                rsa_key = RSATool(n=n, d=d, e=e)
+                result.append(f"📄 使用n,d恢复密钥进行导出...")
+            elif n_text and dp_text:
+                n = int(n_text, 0)
+                dp = int(dp_text, 0)
+                e = int(e_text, 0)
+                rsa_key = RSATool(n=n, dp=dp, e=e)
+                result.append(f"📄 使用n,dp恢复密钥进行导出...")
+            else:
+                return ["❌ 错误: 请输入足够的参数 (p,q) 或 (n,d) 或 (n,dp)"]
+            
+            result.append("\n✅ 密钥准备完成!")
+            
+            # 获取导出选项
+            format_type = self.format_combo.currentText()
+            key_type = self.key_type_combo.currentText()
+            verbose = self.verbose_check.isChecked()
+            
+            # 导出不同格式的密钥
+            if key_type == "私钥" or key_type == "密钥对":
+                if format_type == "PEM":
+                    pem_key = rsa_key.to_pem().decode()
+                    result.append("\n📄 PEM格式私钥:")
+                    result.append(pem_key)
+                elif format_type == "DER":
+                    der_key = rsa_key.to_der()
+                    result.append("\n📄 DER格式私钥 (Base64编码):")
+                    import base64
+                    result.append(base64.b64encode(der_key).decode())
+                elif format_type == "OpenSSH":
+                    pem_key = rsa_key.to_pem().decode()
+                    result.append("\n📄 OpenSSH格式私钥:")
+                    result.append(pem_key)  # 简化处理，使用PEM格式
+                elif format_type == "PKCS#8":
+                    pem_key = rsa_key.to_pem().decode()
+                    result.append("\n📄 PKCS#8格式私钥:")
+                    result.append(pem_key)  # 简化处理，使用PEM格式
+            
+            if key_type == "公钥" or key_type == "密钥对":
+                # 生成公钥
+                try:
+                    from Crypto.PublicKey import RSA as CryptoRSA
+                    public_key = CryptoRSA.construct((rsa_key.n, rsa_key.e))
+                    
+                    if format_type == "PEM":
+                        public_pem = public_key.export_key(format='PEM').decode()
+                        result.append("\n📄 PEM格式公钥:")
+                        result.append(public_pem)
+                    elif format_type == "DER":
+                        public_der = public_key.export_key(format='DER')
+                        result.append("\n📄 DER格式公钥 (Base64编码):")
+                        import base64
+                        result.append(base64.b64encode(public_der).decode())
+                    elif format_type == "OpenSSH":
+                        result.append("\n📄 OpenSSH格式公钥:")
+                        result.append(self.generate_openssh_public_key_from_params(rsa_key.n, rsa_key.e))
+                    elif format_type == "PKCS#8":
+                        public_pem = public_key.export_key(format='PEM').decode()
+                        result.append("\n📄 PKCS#8格式公钥:")
+                        result.append(public_pem)
+                        
+                except Exception as e:
+                    result.append(f"\n⚠️ 公钥生成失败: {str(e)}")
+            
+            # 显示参数
+            result.append("\n📋 RSA参数:")
+            param_info = self.format_rsa_params(rsa_key, verbose)
+            result.extend(param_info)
+                
+        except ValueError as e:
+            result.append(f"❌ 数值错误: {str(e)}")
+        except Exception as e:
+            result.append(f"❌ 导出密钥失败: {str(e)}")
+            
+        return result
+    
+    def analyze_params(self):
+        """分析RSA参数"""
+        result = []
+        
+        try:
+            # 收集可用的参数
+            params = {}
+            if self.n_edit.text().strip():
+                params['n'] = int(self.n_edit.text().strip(), 0)
+            if self.e_edit.text().strip():
+                params['e'] = int(self.e_edit.text().strip(), 0)
+            if self.d_edit.text().strip():
+                params['d'] = int(self.d_edit.text().strip(), 0)
+            if self.p_edit.text().strip():
+                params['p'] = int(self.p_edit.text().strip(), 0)
+            if self.q_edit.text().strip():
+                params['q'] = int(self.q_edit.text().strip(), 0)
+            if self.dp_edit.text().strip():
+                params['dp'] = int(self.dp_edit.text().strip(), 0)
+                
+            if not params:
+                return ["❌ 错误: 请至少输入一个RSA参数"]
+                
+            result.append("🔍 分析RSA参数...")
+            result.append("\n📊 输入参数:")
+            
+            for param_name, param_value in params.items():
+                bit_length = param_value.bit_length()
+                result.append(f"   {param_name} = {param_value} ({bit_length} bits)")
+                
+                # 对一些特殊参数进行安全性分析
+                if param_name == 'e':
+                    if param_value == 3:
+                        result.append(f"     ⚠️ 警告: e=3 可能存在小指数攻击风险")
+                    elif param_value == 65537:
+                        result.append(f"     ✅ e=65537 是标准安全的公钥指数")
+                elif param_name in ['p', 'q']:
+                    try:
+                        import gmpy2
+                        # 检查gmpy2是否有is_prime方法
+                        if hasattr(gmpy2, 'is_prime') and gmpy2.is_prime(param_value):
+                            result.append(f"     ✅ {param_name}是质数")
+                        else:
+                            # 使用简单的质数检测
+                            if self.is_prime_simple(param_value):
+                                result.append(f"     ✅ {param_name}是质数")
+                            else:
+                                result.append(f"     ❌ 警告: {param_name}不是质数!")
+                    except Exception:
+                        result.append(f"     ℹ️ 无法验证{param_name}是否为质数")
+                        
+            # 尝试验证参数关系
+            result.append("\n🔍 参数关系验证:")
+            
+            if 'p' in params and 'q' in params:
+                calculated_n = params['p'] * params['q']
+                if 'n' in params:
+                    if calculated_n == params['n']:
+                        result.append("   ✅ p * q = n 验证通过")
+                    else:
+                        result.append("   ❌ 错误: p * q ≠ n")
+                else:
+                    result.append(f"   📋 计算得到 n = {calculated_n}")
+                    
+            if 'n' in params and 'e' in params and 'd' in params:
+                # 验证 e * d ≡ 1 (mod φ(n))
+                if 'p' in params and 'q' in params:
+                    phi = (params['p'] - 1) * (params['q'] - 1)
+                    if (params['e'] * params['d']) % phi == 1:
+                        result.append("   ✅ e * d ≡ 1 (mod φ(n)) 验证通过")
+                    else:
+                        result.append("   ❌ 错误: e * d ≢ 1 (mod φ(n))")
+                        
+            # 安全性评估
+            result.append("\n🛡️ 安全性评估:")
+            
+            if 'n' in params:
+                n_bits = params['n'].bit_length()
+                if n_bits < 1024:
+                    result.append(f"   ❌ 危险: 模数n只有{n_bits}位，强度不足")
+                elif n_bits < 2048:
+                    result.append(f"   ⚠️ 警告: 模数n只有{n_bits}位，建议使用2048位以上")
+                else:
+                    result.append(f"   ✅ 模数n有{n_bits}位，安全强度良好")
+                    
+            if 'p' in params and 'q' in params:
+                p_bits = params['p'].bit_length()
+                q_bits = params['q'].bit_length()
+                diff = abs(params['p'] - params['q'])
+                
+                if abs(p_bits - q_bits) > 1:
+                    result.append(f"   ⚠️ 警告: p和q的位数差异较大 (p:{p_bits}位, q:{q_bits}位)")
+                    
+                if diff < (1 << (min(p_bits, q_bits) // 2)):
+                    result.append(f"   ❌ 危险: p和q过于接近，可能存在费马分解风险")
+                    
+        except ValueError as e:
+            result.append(f"❌ 数值错误: {str(e)}")
+        except Exception as e:
+            result.append(f"❌ 分析失败: {str(e)}")
+            
+        return result
+    
+    def generate_openssh_public_key_from_params(self, n, e):
+        """从n和e参数生成OpenSSH格式公钥"""
+        try:
+            import base64
+            import struct
+            
+            # 生成OpenSSH格式
+            e_bytes = e.to_bytes((e.bit_length() + 7) // 8, 'big')
+            n_bytes = n.to_bytes((n.bit_length() + 7) // 8, 'big')
+            
+            # 构建OpenSSH公钥格式
+            ssh_rsa = b'ssh-rsa'
+            key_data = (struct.pack('>I', len(ssh_rsa)) + ssh_rsa + 
+                       struct.pack('>I', len(e_bytes)) + e_bytes +
+                       struct.pack('>I', len(n_bytes)) + n_bytes)
+            
+            key_b64 = base64.b64encode(key_data).decode()
+            return f"ssh-rsa {key_b64} RSA-Key"
+            
+        except Exception as e:
+            return f"OpenSSH公钥生成失败: {str(e)}"
+    
+    def is_prime_simple(self, n):
+        """简单的质数检测"""
+        if n < 2:
+            return False
+        if n == 2:
+            return True
+        if n % 2 == 0:
+            return False
+        for i in range(3, int(n**0.5) + 1, 2):
+            if n % i == 0:
+                return False
+        return True
+    
+    def format_rsa_params(self, rsa_key, verbose=False):
+        """格式化RSA参数显示"""
+        result = []
+        
+        # 基本参数
+        result.append(f"   n = {rsa_key.n}")
+        result.append(f"   e = {rsa_key.e}")
+        result.append(f"   d = {rsa_key.d}")
+        result.append(f"   p = {rsa_key.p}")
+        result.append(f"   q = {rsa_key.q}")
+        
+        # 详细参数（CRT）
+        if verbose:
+            result.append(f"   dP = {rsa_key.dP}")
+            result.append(f"   dQ = {rsa_key.dQ}")
+            result.append(f"   qInv = {rsa_key.qInv}")
+            
+        # 参数信息
+        result.append(f"\n📏 参数信息:")
+        result.append(f"   模数n位数: {rsa_key.n.bit_length()} bits")
+        result.append(f"   质因数p位数: {rsa_key.p.bit_length()} bits")
+        result.append(f"   质因数q位数: {rsa_key.q.bit_length()} bits")
+        
+        return result
+    
+    def on_execution_finished(self, result):
+        """执行完成回调"""
+        self.result_text.setText(result)
+        self.progress_bar.setVisible(False)
+        self.execute_btn.setEnabled(True)
+    
+    def on_execution_error(self, error):
+        """执行错误回调"""
+        self.result_text.setText(f"❌ 错误:\n{error}")
+        self.progress_bar.setVisible(False)
+        self.execute_btn.setEnabled(True)
+
+
 class ExamplesWidget(QWidget):
     """RSA使用示例界面"""
     
@@ -1539,17 +2432,32 @@ class ExamplesWidget(QWidget):
 📚 主要功能：
 1. 快速RSA解密 - 自动识别和解密RSA密文
 2. RSA攻击方法 - 包含多种常见的RSA攻击技术
-3. 因数分解工具 - 分觢RSA模数的多种算法
+3. 因数分解工具 - 分解RSA模数的多种算法
 4. RSA工具集 - 完整的RSA加密、解密功能
+5. RSA密钥工具 - 从参数生成和恢复RSA密钥
 
 🚀 快速开始：
-1. 点击上方的“快速解密”标签页
+1. 点击上方的"快速解密"标签页
 2. 上传你的RSA公钥和密文文件
-3. 点击“开始解密”按钮
+3. 点击"开始解密"按钮
 
-⚠️ 注意事项：
-- 仅供学习和合法的CTF比赛使用
-- 请勿用于非法目的
+🔑 RSA密钥工具使用示例：
+
+📝 示例1: 从p,q生成RSA密钥
+• 场景: CTF题目给出了质因数p和q
+• 操作: 点击"RSA密钥工具" -> 选择"从p,q生成RSA密钥"
+• 输入: p=61, q=53, e=65537
+• 结果: 获得完整的PEM格式私钥
+
+📝 示例2: 从n,d恢复RSA密钥  
+• 场景: 已知模数n和私钥指数d
+• 操作: 选择"从n,d恢复RSA密钥"
+• 功能: 自动分解n得到p和q，生成完整密钥
+
+📝 示例3: 从n,dp恢复RSA密钥
+• 场景: CRT参数泄露，已知dp
+• 操作: 选择"从n,dp恢复RSA密钥"
+• 功能: 使用高级算法恢复完整RSA密钥
 
 🔸 小指数攻击示例：
 当e=3且消息很小时，可以直接开立方根解密。
@@ -1559,6 +2467,11 @@ class ExamplesWidget(QWidget):
 
 🔄 共模攻击示例：
 当同一消息使用相同模数但不同公钥指数加密时使用。
+
+⚠️ 注意事项：
+- 仅供学习和合法的CTF比赛使用
+- 请勿用于非法目的
+- 生成的私钥请妥善保管
         """
         content.setText(examples_text)
         layout.addWidget(content)
@@ -1595,6 +2508,7 @@ class RSAToolsGUI(QMainWindow):
         tab_widget.addTab(RSAAttacksWidget(), "⚔️ RSA攻击")
         tab_widget.addTab(FactorToolWidget(), "🧮 因数分解")
         tab_widget.addTab(RSAToolWidget(), "🔧 RSA工具集")
+        tab_widget.addTab(RSAKeyToolWidget(), "🔑 RSA密钥工具")
         tab_widget.addTab(ExamplesWidget(), "📚 使用示例")
         
         layout.addWidget(tab_widget)

@@ -2,22 +2,11 @@
 # RSA CTF工具集 Git忽略文件
 # ==========================================
 
-# Python虚拟环境
-venv/
-env/
-ENV/
-env.bak/
-venv.bak/
-.venv/
-.env/
-
-# Python字节码文件
+# Python 相关
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-
-# 分发/打包文件
 .Python
 build/
 develop-eggs/
@@ -38,69 +27,163 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# PyInstaller
-*.manifest
-*.spec
+# 虚拟环境
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
 
-# 单元测试/覆盖率报告
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
 
 # Jupyter Notebook
 .ipynb_checkpoints
 
-# IPython
-profile_default/
-ipython_config.py
-
 # pyenv
 .python-version
 
-# pipenv
-Pipfile.lock
+# 系统文件
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
 
-# PEP 582
-__pypackages__/
+# 日志文件
+*.log
 
-# Celery
-celerybeat-schedule
-celerybeat.pid
+# 临时文件
+*.tmp
+*.temp
+*~
 
-# SageMath parsed files
-*.sage.py
+# 测试覆盖率报告
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
 
-# 环境变量文件
-.env
-.env.local
-.env.*.local
+# 密钥和证书文件（安全考虑）
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
 
-# spyder项目设置
-.spyderproject
-.spyproject
+# 备份文件
+*.bak
+*.backup
+*~
 
-# Rope项目设置
-.ropeproject
+# 编译相关
+*.o
+*.a
+*.dll
+*.exe
+*.out
+*.app
 
-# mkdocs文档
-/site
+# MacOS应用相关
+*.app/
+*.dmg
+*.pkg
 
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
+# 测试输出
+test_output/
+test_results/
 
-# Pyre类型检查器
-.pyre/
+# 性能测试结果
+benchmark_results/
+performance_logs/
+
+# 项目特定的备份和测试文件
+backup_before_optimization/
+test_*.py
+demo_*.py
+*_test.py
+*_demo.py
+
+# 构建脚本输出
+build_output/
+app_build/
+
+# 优化相关文件
+optimization_*.py
+performance_*.py
+cleanup_*.py
+start_optimization.py
+
+# 示例和演示文件
+examples.py
+
+# 项目特定的忽略文件
+# 备份目录
+backup*/
+*backup*/
+
+# 构建和打包相关
+build*/
+dist*/
+*.app/
+*.dmg
+*.pkg
+build_app.py
+build_final_app.py
+build_app.sh
+setup_app.py
+app_launcher.py
+
+# 图标和资源文件（保留必要的）
+# 但忽略临时生成的图标
+icon_preview.*
+favicon*
+logo_banner.*
+logo_*_rounded.*
+app_icon_rounded.*
+
+# macOS应用相关
+*.icns
+
+# 大型资源文件
+Logo.png
+
+# 临时测试文件
+flag.*
+key.pub
+*.b64
+
+# 项目文档的临时文件
+*_REPORT.md
+*_ANALYSIS.md
+*_GUIDE.md
+MAC_APP_*
+OPTIMIZATION_*
+KEY_EXPORT_*
+COMPREHENSIVE_*
+POST_OPTIMIZATION_*
+
+# 根目录下的重复文件（如果有的话）
+# 保持src/目录结构清晰
+/factor_tool.py
+/math_utils.py  
+/quick_rsa.py
+/rsa_attacks.py
+/rsa_ctf_tool.py
+/rsa_gui.py
+/rsatool.py
 
 # ==========================================
 # 操作系统特定文件
